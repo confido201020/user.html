@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CasinoX | Pro Master Ultra V5</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #050505; --panel: #111113; --accent: #ff0032; --success: #00ff7f; --gold: #ffcc00; --opay: #00b875; --border: #222; --orange: #ff8c00; --blue: #007bff; }
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: white; height: 100vh; overflow: hidden; }
+        .hidden { display: none !important; }
+        #loading-overlay { position: fixed; inset: 0; background: #000; z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid #111; border-top: 5px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        header { height: 60px; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; background: #000; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        .bal-pill { background: #1a1a1c; padding: 8px 15px; border-radius: 25px; color: var(--gold); font-weight: 800; font-size: 0.9rem; border: 1px solid #333; }
+        nav { position: fixed; bottom: 0; width: 100%; height: 70px; background: #000; display: flex; border-top: 1px solid var(--border); z-index: 1000; }
+        nav div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.65rem; color: #666; font-weight: 800; cursor: pointer; }
+        nav div.active { color: var(--accent); }
+        .page { height: calc(100vh - 130px); overflow-y: auto; display: none; padding-bottom: 20px; }
+        .page.active { display: block; }
+        .jackpot-banner { background: linear-gradient(90deg, #440010, #ff0032, #440010); margin: 15px; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #ff0032; animation: glow 2s infinite; }
+        @keyframes glow { 0% { box-shadow: 0 0 5px #ff0032; } 50% { box-shadow: 0 0 20px #ff0032; } 100% { box-shadow: 0 0 5px #ff0032; } }
+        .games-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 15px; }
+        .game-card { background: #111; border-radius: 15px; padding: 25px 15px; text-align: center; border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .game-card.aviator { background: linear-gradient(135deg, #440010, #000); border: 1px solid var(--accent); grid-column: span 2; }
+        .avi-bet-box { background: #141414; padding: 12px; border-radius: 15px; margin-top: 10px; border: 1px solid #222; }
+        .avi-bet-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .avi-input-small { flex: 1; background: #000; border: 1px solid #333; color: white; padding: 12px; border-radius: 8px; font-weight: 900; text-align: center; outline: none; }
+        .btn-avi-bet { flex: 2; padding: 12px; border-radius: 8px; border: none; font-weight: 900; background: var(--success); color: #000; cursor: pointer; font-size: 0.75rem; }
+        .btn-avi-bet.waiting { background: var(--orange); color: #fff; }
+        .btn-avi-bet.cashout { background: var(--accent); color: #fff; }
+        .quick-amounts { display: flex; justify-content: space-between; gap: 5px; }
+        .q-btn { flex: 1; background: #222; color: #fff; border: 1px solid #333; padding: 5px; border-radius: 5px; font-size: 0.6rem; font-weight: 800; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 5000; padding: 20px; display: none; flex-direction: column; justify-content: center; align-items: center; }
+        .broker-card { background: #000; border: 1px solid #333; padding: 25px; border-radius: 20px; width: 100%; max-width: 400px; text-align: center; position: relative; }
+        .field { width: 100%; padding: 15px; background: #1a1a1c; border: 1px solid #333; color: #fff; margin-bottom: 12px; border-radius: 10px; outline: none; }
+        .btn-main { width: 100%; padding: 15px; border-radius: 10px; border: none; font-weight: 900; cursor: pointer; background: var(--accent); color: white; }
+        .opay-box { background: #0a0a0a; border: 1px dashed var(--opay); padding: 20px; border-radius: 15px; margin: 15px 0; text-align: left; }
+        .opay-label { font-size: 0.65rem; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+        .opay-value { font-size: 1.1rem; color: #fff; font-weight: 800; margin-bottom: 10px; display: block; }
+        .avi-tabs { display: flex; background: #141414; padding: 5px; border-radius: 50px; margin: 10px 15px; border: 1px solid #222; }
+        .avi-tab { flex: 1; padding: 8px; text-align: center; font-size: 0.7rem; font-weight: 800; border-radius: 50px; color: #666; cursor: pointer; }
+        .avi-tab.active { background: #222; color: white; }
+        .avi-list-container { flex: 1; overflow-y: auto; padding: 0 15px; min-height: 250px; }
+        .bet-row { display: flex; justify-content: space-between; padding: 8px; background: #111; margin-bottom: 5px; border-radius: 8px; font-size: 0.7rem; border-left: 2px solid #333; }
+        .bet-user { font-weight: 800; color: #888; }
+        .bet-mult { color: var(--success); font-weight: 900; }
+        .match-card { background: #111; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 10px; }
+        .mines-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 20px auto; max-width: 300px; }
+        .mine-cell { aspect-ratio: 1; background: #222; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; border: 1px solid #333; }
+        .chat-msg { padding: 8px 12px; border-radius: 10px; background: #1a1a1c; margin-bottom: 8px; font-size: 0.75rem; border: 1px solid #222; }
+        .lb-row { display: flex; align-items: center; background: #111; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #222; }
+        .lb-name { flex: 1; font-weight: 700; font-size: 0.85rem; }
+        .lb-val { font-weight: 900; color: var(--success); }
+        .tx-item { background: #111; border: 1px solid #222; padding: 10px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<div id="loading-overlay"><div class="spinner"></div><p style="margin-top:10px; color:var(--accent); font-weight:900;">SECURE LOADING...</p></div>
+
+<header id="app-header" class="hidden">
+    <div style="font-weight:900; color:var(--accent); font-size:1.2rem;">CASINOX</div>
+    <div class="bal-pill">?<span id="u-bal">0.00</span></div>
+</header>
+
+<div id="auth-screen" style="padding:40px; height:100vh; display:flex; flex-direction:column; justify-content:center;">
+    <h1 style="text-align:center; color:var(--accent); margin-bottom:30px;">CASINOX</h1>
+    <div id="login-box">
+        <input type="email" id="l-email" class="field" placeholder="Email">
+        <input type="password" id="l-pass" class="field" placeholder="Password">
+        <button class="btn-main" onclick="handleLogin()">LOGIN</button>
+        <p style="text-align:center; margin-top:20px; color:#555" onclick="toggleAuth(false)">New Account</p>
+    </div>
+    <div id="signup-box" class="hidden">
+        <input type="text" id="s-name" class="field" placeholder="Full Name">
+        <input type="text" id="s-username" class="field" placeholder="Username">
+        <input type="email" id="s-email" class="field" placeholder="Email">
+        <input type="password" id="s-pass" class="field" placeholder="Password">
+        <button class="btn-main" onclick="handleSignup()">REGISTER</button>
+        <p style="text-align:center; margin-top:20px; color:#555" onclick="toggleAuth(true)">Back to Login</p>
+    </div>
+</div>
+
+<div id="main-app" class="hidden">
+    <div id="page-games" class="page active">
+        <div class="jackpot-banner">
+            <small style="color:white; opacity:0.8;">GLOBAL JACKPOT</small>
+            <h2 id="jackpot-amt" style="color:var(--gold); font-weight:900; font-size:1.8rem;">?0.00</h2>
+        </div>
+        <div style="padding: 0 15px;"><button class="daily-btn" style="background: linear-gradient(to right, #6a11cb, #2575fc); color: white; padding: 15px; border-radius: 12px; width: 100%; border: none; font-weight: 900; margin-bottom: 15px;" onclick="claimDaily()">?? CLAIM DAILY BONUS (?500)</button></div>
+        <div class="games-grid">
+            <div class="game-card aviator" onclick="triggerGame('aviator-page')"><h3>?? AVIATOR</h3><p>MULTIPLIER</p></div>
+            <div class="game-card" onclick="triggerGame('mines-page')"><h3>?? MINES</h3><p>DIFFICULTY</p></div>
+            <div class="game-card" onclick="switchPage('sports')"><h3>? SPORTS</h3><p>LIVE ODDS</p></div>
+            <div class="game-card" onclick="openModal('refer-modal')"><h3>?? REFER</h3><p>EARN 10%</p></div>
+        </div>
+        <div style="padding: 15px;">
+            <h3 style="margin-bottom:10px; font-weight:900;">?? TOP WINNERS</h3>
+            <div id="leaderboard-list"></div>
+        </div>
+    </div>
+
+    <div id="page-sports" class="page">
+        <div style="padding:15px;">
+            <h2 style="margin-bottom:15px; font-weight:900;">LIVE MATCHES</h2>
+            <div id="sports-list"></div>
+        </div>
+    </div>
+
+    <div id="page-profile" class="page">
+        <div style="padding:20px;">
+            <div style="background:#111; padding:25px; border-radius:20px; text-align:center; margin-bottom:20px; border:1px solid #222;">
+                <h2 id="u-name">User</h2>
+                <p id="u-username" style="color:var(--gold); font-weight:700;"></p>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr; gap:12px;">
+                <button class="btn-main" style="background:var(--success); color:#000;" onclick="openModal('dep-modal-1')">DEPOSIT</button>
+                <button class="btn-main" style="background:#fff; color:#000;" onclick="openModal('wit-modal')">WITHDRAW</button>
+                <button class="btn-main" style="background:#222; color:#fff;" onclick="openModal('history-modal')">HISTORY</button>
+                <button class="btn-main" style="background:#ff0032; color:#fff;" onclick="handleLogout()">LOGOUT</button>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <div onclick="switchPage('games')" id="n-games" class="active">GAMES</div>
+        <div onclick="switchPage('sports')" id="n-sports">SPORTS</div>
+        <div onclick="switchPage('profile')" id="n-profile">PROFILE</div>
+    </nav>
+</div>
+
+<div id="aviator-page" style="position:fixed; inset:0; background:#000; z-index:4000; display:none; flex-direction:column; overflow-y: auto;">
+    <div style="padding:15px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #222; background:#000; position: sticky; top:0; z-index:100;">
+        <button onclick="closeModal('aviator-page')" style="background:none; border:none; color:white; font-size:1.5rem;">?</button>
+        <div class="bal-pill">?<span id="avi-bal">0.00</span></div>
+    </div>
+    <div style="height:180px; display:flex; align-items:center; justify-content:center; flex-direction:column; background: radial-gradient(circle, #200005 0%, #000 100%); position: relative;">
+        <div id="avi-stats" style="position:absolute; top:10px; left:10px; display:flex; gap:5px; flex-wrap:wrap;"></div>
+        <h1 id="avi-mult" style="font-size:4rem; font-weight:900;">1.00x</h1>
+        <p id="avi-status" style="color:#555; font-size:0.7rem;">WAITING...</p>
+    </div>
+    <div style="padding:0 15px;">
+        <div class="avi-bet-box">
+            <div class="avi-bet-row"><input type="number" id="a-bet-1" value="100" class="avi-input-small"><button class="btn-avi-bet" id="avi-btn-1" onclick="placeAviBet(1)">BET</button></div>
+            <div class="quick-amounts"><button class="q-btn" onclick="setVal(1,100)">100</button><button class="q-btn" onclick="setVal(1,1000)">1k</button><button class="q-btn" onclick="setVal(1,10000)">10k</button></div>
+        </div>
+        <div class="avi-bet-box">
+            <div class="avi-bet-row"><input type="number" id="a-bet-2" value="200" class="avi-input-small"><button class="btn-avi-bet" id="avi-btn-2" onclick="placeAviBet(2)">BET</button></div>
+            <div class="quick-amounts"><button class="q-btn" onclick="setVal(2,100)">100</button><button class="q-btn" onclick="setVal(2,1000)">1k</button><button class="q-btn" onclick="setVal(2,10000)">10k</button></div>
+        </div>
+    </div>
+    <div class="avi-tabs">
+        <div class="avi-tab active" id="tab-bets" onclick="setAviTab('bets')">ALL BETS</div>
+        <div class="avi-tab" id="tab-chat" onclick="setAviTab('chat')">CHAT</div>
+    </div>
+    <div id="avi-bets-area" class="avi-list-container"></div>
+    <div id="avi-chat-area" class="avi-list-container hidden">
+        <div id="chat-msgs" style="min-height: 200px; max-height: 300px; overflow-y:auto; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:5px; padding-bottom:15px;"><input type="text" id="chat-input" class="field" style="margin:0;" placeholder="Say something..."><button onclick="sendChat()" style="background:var(--accent); border:none; padding:10px; border-radius:10px; color:white;">SEND</button></div>
+    </div>
+</div>
+
+<div id="mines-page" class="modal-overlay">
+    <div class="broker-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;"><h3>?? MINES</h3><span onclick="closeModal('mines-page')" style="cursor:pointer">?</span></div>
+        <div id="mines-board" class="mines-grid"></div>
+        <input type="number" id="mine-amt" class="field" value="100">
+        <select id="mine-count" class="field"><option value="3">3 Mines</option><option value="5">5 Mines</option><option value="10">10 Mines</option></select>
+        <button id="mine-main-btn" class="btn-main" onclick="startMines()">START GAME</button>
+    </div>
+</div>
+
+<div id="refer-modal" class="modal-overlay">
+    <div class="broker-card">
+        <h3>REFER & EARN</h3>
+        <p style="font-size:0.8rem; color:#888; margin:10px 0;">Get 10% commission on every deposit your friends make.</p>
+        <div style="background: #111; padding: 15px; border-radius: 10px; border: 1px dashed #444;">
+            <small>Your Referral ID:</small>
+            <div id="ref-id-display" style="color:var(--gold); font-weight:900; font-size:1.2rem; margin-top:5px;">ID: ...</div>
+        </div>
+        <button class="btn-main" style="margin-top:15px;" onclick="closeModal('refer-modal')">CLOSE</button>
+    </div>
+</div>
+
+<div id="dep-modal-1" class="modal-overlay">
+    <div class="broker-card">
+        <h2>DEPOSIT</h2>
+        <input type="number" id="dep-amt" class="field" placeholder="Amount (?)">
+        <input type="text" id="dep-sender" class="field" placeholder="Your Sender Name">
+        <input type="text" id="dep-bank-u" class="field" placeholder="Your Bank Name">
+        <button class="btn-main" onclick="openDepStep2()">CONTINUE</button>
+    </div>
+</div>
+
+<div id="dep-modal-2" class="modal-overlay">
+    <div class="broker-card" style="border-top:5px solid var(--opay);">
+        <div class="opay-box">
+            <span class="opay-label">Amount To Pay</span><span class="opay-value" style="color:var(--opay)" id="pay-amt">?0.00</span>
+            <span class="opay-label">Bank Name</span><span class="opay-value">OPAY / PALMPAY</span>
+            <span class="opay-label">Account Number</span><span class="opay-value">9062196568</span>
+            <span class="opay-label">Account Name</span><span class="opay-value">BUNYIN JOY AGOMOBI</span>
+        </div>
+        <button class="btn-main" style="background:var(--opay); color:#000;" onclick="confirmDep()">I HAVE PAID</button>
+        <p onclick="closeModal('dep-modal-2')" style="margin-top:10px; color:#555; font-size:0.8rem;">Cancel</p>
+    </div>
+</div>
+
+<div id="history-modal" class="modal-overlay">
+    <div class="broker-card" style="max-height:80vh; overflow-y:auto;">
+        <h3>TRANSACTION HISTORY</h3>
+        <div id="tx-list" style="margin-top:20px; text-align:left;"></div>
+        <button class="btn-main" onclick="closeModal('history-modal')">CLOSE</button>
+    </div>
+</div>
+
+<div id="wit-modal" class="modal-overlay">
+    <div class="broker-card">
+        <h2>WITHDRAW</h2>
+        <input type="number" id="wit-amt" class="field" placeholder="Amount">
+        <input type="text" id="wit-bank" class="field" placeholder="Bank Name">
+        <input type="text" id="wit-acc" class="field" placeholder="Account Number">
+        <button class="btn-main" onclick="confirmWit()">SUBMIT</button>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, updateDoc, increment, collection, addDoc, serverTimestamp, getDoc, query, orderBy, limit, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = { apiKey: "AIzaSyCKafFLe196gxw24FnD7GIDvZqVnoObkBA", authDomain: "betx-ws.firebaseapp.com", projectId: "betx-ws", storageBucket: "betx-ws.firebasestorage.app", messagingSenderId: "862606655988", appId: "1:862606655988:web:080e198781613b5268b9a1" };
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let userData = null;
+let currentMult = 1.0;
+let aviStatus = 'waiting';
+let activeBets = { 1: { active: false, amt: 0, state: 'none', docId: null }, 2: { active: false, amt: 0, state: 'none', docId: null } };
+let minesGame = { active: false, bombs: [], stake: 0, revealed: 0 };
+
+onAuthStateChanged(auth, async user => {
+    if(user) {
+        initApp(user);
+    } else { 
+        document.getElementById('auth-screen').classList.remove('hidden'); 
+        document.getElementById('main-app').classList.add('hidden');
+        document.getElementById('app-header').classList.add('hidden');
+    }
+});
+
+function initApp(u) {
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('main-app').classList.remove('hidden');
+    document.getElementById('app-header').classList.remove('hidden');
+    document.getElementById('ref-id-display').innerText = "ID: " + u.uid.slice(0, 8).toUpperCase();
+    
+    // LIVE BALANCE & DATA LISTENER
+    onSnapshot(doc(db, "users", u.uid), snap => {
+        if(snap.exists()) {
+            userData = snap.data();
+            document.getElementById('u-bal').innerText = (userData.balance || 0).toLocaleString();
+            document.getElementById('avi-bal').innerText = (userData.balance || 0).toLocaleString();
+            document.getElementById('u-name').innerText = userData.name;
+            document.getElementById('u-username').innerText = "@" + userData.username;
+        }
+    });
+
+    // LIVE HISTORY LISTENER
+    const qHistory = query(collection(db, "history"), orderBy("time", "desc"));
+    onSnapshot(qHistory, snap => {
+        const list = document.getElementById('tx-list');
+        list.innerHTML = "";
+        snap.forEach(d => {
+            const tx = d.data();
+            if(tx.uid === u.uid) {
+                const color = tx.type.toLowerCase().includes('approved') ? 'var(--success)' : 'var(--accent)';
+                list.innerHTML += `<div class="tx-item">
+                    <div>
+                        <strong style="text-transform:uppercase;">${tx.type}</strong><br>
+                        <small>${tx.time ? new Date(tx.time.toDate()).toLocaleString() : 'Processing...'}</small>
+                    </div>
+                    <div style="color:${color}; font-weight:900;">?${tx.amount.toLocaleString()}</div>
+                </div>`;
+            }
+        });
+    });
+
+    // Game Listeners
+    onSnapshot(doc(db, "games", "jackpot"), snap => {
+        const d = snap.data();
+        document.getElementById('jackpot-amt').innerText = "?" + (d?.amount || 0).toLocaleString();
+    });
+
+    onSnapshot(doc(db, "games", "aviator"), snap => {
+        const data = snap.data();
+        if(!data) return;
+        currentMult = data.multiplier;
+        aviStatus = data.status;
+        document.getElementById('avi-mult').innerText = currentMult.toFixed(2) + "x";
+        document.getElementById('avi-status').innerText = aviStatus.toUpperCase();
+        updateAviButtons();
+    });
+
+    onSnapshot(query(collection(db, "chat"), orderBy("time", "desc"), limit(20)), snap => {
+        const chatBox = document.getElementById('chat-msgs');
+        chatBox.innerHTML = "";
+        snap.forEach(d => {
+            const m = d.data();
+            chatBox.innerHTML = `<div class="chat-msg"><span class="chat-user">${m.user}</span>: ${m.text}</div>` + chatBox.innerHTML;
+        });
+    });
+}
+
+window.placeAviBet = async (p) => {
+    const amt = parseFloat(document.getElementById('a-bet-'+p).value);
+    if(activeBets[p].state === 'none') {
+        if(aviStatus !== 'waiting' || userData.balance < amt) return alert("Round running or insufficient funds");
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(-amt) });
+        const betDoc = await addDoc(collection(db, "active_bets"), { uid: auth.currentUser.uid, userName: userData.username, amount: amt, cashedOut: false });
+        activeBets[p] = { active: true, amt: amt, state: 'waiting', docId: betDoc.id };
+    } else if(activeBets[p].state === 'active') {
+        const win = activeBets[p].amt * currentMult;
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(win) });
+        await updateDoc(doc(db, "active_bets", activeBets[p].docId), { cashedOut: true, multiplier: currentMult.toFixed(2) });
+        activeBets[p] = { active: false, amt: 0, state: 'none', docId: null };
+    }
+};
+
+function updateAviButtons() {
+    for(let i=1; i<=2; i++) {
+        const btn = document.getElementById('avi-btn-'+i);
+        if(activeBets[i].state === 'waiting') { 
+            btn.innerText = "WAITING..."; btn.className = "btn-avi-bet waiting"; 
+            if(aviStatus === 'flying') activeBets[i].state = 'active'; 
+        }
+        else if(activeBets[i].state === 'active') { 
+            btn.innerText = "CASHOUT ?" + (activeBets[i].amt * currentMult).toFixed(2); 
+            btn.className = "btn-avi-bet cashout"; 
+            if(aviStatus === 'crashed') activeBets[i] = { active: false, amt: 0, state: 'none', docId: null }; 
+        }
+        else { btn.innerText = "BET"; btn.className = "btn-avi-bet"; }
+    }
+}
+
+window.confirmDep = async () => {
+    const amt = document.getElementById('dep-amt').value;
+    const sender = document.getElementById('dep-sender').value;
+    const bank = document.getElementById('dep-bank-u').value;
+    if(!amt || !sender) return alert("Fill all fields");
+    
+    await addDoc(collection(db, "admin_notifications"), { 
+        uid: auth.currentUser.uid, 
+        userName: userData.name, 
+        amount: parseFloat(amt), 
+        sender: sender, 
+        bank: bank, 
+        type: 'deposit', 
+        status: 'Pending', 
+        time: serverTimestamp() 
+    });
+    alert("Verification submitted!"); 
+    closeModal('dep-modal-2'); 
+};
+
+window.confirmWit = async () => {
+    const amt = parseFloat(document.getElementById('wit-amt').value);
+    if(userData.balance < amt) return alert("Insufficient balance");
+    await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(-amt) });
+    await addDoc(collection(db, "admin_notifications"), { 
+        uid: auth.currentUser.uid, 
+        userName: userData.name, 
+        amount: amt, 
+        bankName: document.getElementById('wit-bank').value,
+        accNum: document.getElementById('wit-acc').value,
+        type: 'withdrawal', 
+        status: 'Pending', 
+        time: serverTimestamp() 
+    });
+    alert("Request sent!"); closeModal('wit-modal');
+};
+
+window.claimDaily = async () => {
+    const last = userData.lastBonus?.toDate() || 0;
+    if(new Date() - last < 86400000) return alert("Already claimed today!");
+    await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(500), lastBonus: serverTimestamp() });
+    alert("?500 Added!");
+};
+
+window.sendChat = async () => {
+    const inp = document.getElementById('chat-input');
+    if(!inp.value) return;
+    await addDoc(collection(db, "chat"), { user: userData.username, text: inp.value, time: serverTimestamp() });
+    inp.value = "";
+};
+
+// UI Helpers
+window.handleLogin = async () => { try { await signInWithEmailAndPassword(auth, document.getElementById('l-email').value, document.getElementById('l-pass').value); } catch(e) { alert(e.message); } };
+window.handleSignup = async () => { 
+    try { 
+        const c = await createUserWithEmailAndPassword(auth, document.getElementById('s-email').value, document.getElementById('s-pass').value); 
+        await setDoc(doc(db,"users",c.user.uid),{name:document.getElementById('s-name').value,username:document.getElementById('s-username').value,email:document.getElementById('s-email').value,balance:0,uid:c.user.uid}); 
+    } catch(e) { alert(e.message); } 
+};
+window.handleLogout = () => signOut(auth);
+window.switchPage = p => { document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active')); document.querySelectorAll('nav div').forEach(n => n.classList.remove('active')); document.getElementById('page-'+p).classList.add('active'); document.getElementById('n-'+p).classList.add('active'); };
+window.openModal = id => document.getElementById(id).style.display = 'flex';
+window.closeModal = id => document.getElementById(id).style.display = 'none';
+window.openDepStep2 = () => { document.getElementById('pay-amt').innerText = "?" + document.getElementById('dep-amt').value; openModal('dep-modal-2'); closeModal('dep-modal-1'); };
+window.setVal = (p, v) => document.getElementById('a-bet-'+p).value = v;
+window.triggerGame = id => { document.getElementById('loading-overlay').style.display='flex'; setTimeout(()=>{document.getElementById('loading-overlay').style.display='none'; openModal(id);}, 500); };
+window.toggleAuth = (s) => { document.getElementById('login-box').className = s ? "" : "hidden"; document.getElementById('signup-box').className = s ? "hidden" : ""; };
+window.setAviTab = (t) => { document.getElementById('tab-bets').className = t==='bets'?'avi-tab active':'avi-tab'; document.getElementById('tab-chat').className = t==='chat'?'avi-tab active':'avi-tab'; document.getElementById('avi-bets-area').classList.toggle('hidden', t!=='bets'); document.getElementById('avi-chat-area').classList.toggle('hidden', t!=='chat'); };
+</script>
+</body>
+</html>
